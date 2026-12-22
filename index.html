@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AI 纪年挑战：哪个更早？</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --gold: #f5c86b; --ink: #eef2ff; --muted: #9aa7c7;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(88,101,242,.35), transparent 60%),
+      radial-gradient(700px 500px at -10% 110%, rgba(245,200,107,.16), transparent 60%),
+      linear-gradient(165deg, #070b1d 0%, #0b1130 55%, #070a18 100%);
+    color: var(--ink); min-height: 100vh; overflow-x: hidden;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .55;
+    background-image:
+      radial-gradient(1.5px 1.5px at 12% 22%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 32% 68%, #cdd8ff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 58% 14%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 76% 44%, #ffe9bb 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 90% 78%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 45% 88%, #cdd8ff 50%, transparent 51%),
+      radial-gradient(1px 1px at 6% 82%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 68% 92%, #ffe9bb 50%, transparent 51%);
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 28px 18px 44px; position: relative; }
+  .badge {
+    display: inline-block; font-size: 12px; letter-spacing: 2px; color: var(--gold);
+    border: 1px solid rgba(245,200,107,.45); border-radius: 999px; padding: 5px 14px;
+    background: rgba(245,200,107,.08);
+  }
+  h1 {
+    font-size: 44px; line-height: 1.15; margin: 18px 0 10px; font-weight: 900; letter-spacing: 1px;
+    background: linear-gradient(92deg, #fff 20%, var(--gold) 55%, #8fb7ff 90%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hook { font-size: 19px; line-height: 1.6; color: #d7def5; }
+  .hook b { color: var(--gold); }
+  .rules { margin: 22px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .rule {
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+    border-radius: 16px; padding: 14px 8px; text-align: center; backdrop-filter: blur(8px);
+  }
+  .rule .num { font-size: 24px; font-weight: 900; color: var(--gold); }
+  .rule .txt { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .btn {
+    display: block; width: 100%; border: none; cursor: pointer; border-radius: 18px;
+    padding: 18px; font-size: 19px; font-weight: 900; letter-spacing: 2px; color: #1a1405;
+    background: linear-gradient(92deg, #f7d488, var(--gold) 55%, #e8a93d);
+    box-shadow: 0 14px 34px rgba(245,200,107,.28), inset 0 1px 0 rgba(255,255,255,.7);
+    transition: transform .15s ease;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-ghost {
+    background: rgba(255,255,255,.06); color: var(--ink); border: 1px solid rgba(255,255,255,.18);
+    box-shadow: none; font-size: 16px; padding: 15px; margin-top: 12px;
+  }
+  .foot { text-align: center; color: #66739a; font-size: 12px; margin-top: 22px; line-height: 1.8; }
+  .hidden { display: none !important; }
+
+  /* game */
+  .hud { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--muted); }
+  .hud .score { font-size: 20px; font-weight: 900; color: var(--gold); }
+  .hud .combo { color: #ff9d5c; font-weight: 800; min-width: 74px; text-align: right; }
+  .dots { display: flex; gap: 5px; justify-content: center; margin: 14px 0 10px; }
+  .dot { flex: 1; max-width: 22px; height: 5px; border-radius: 99px; background: rgba(255,255,255,.14); transition: background .3s; }
+  .dot.done { background: var(--gold); }
+  .dot.now { background: #8fb7ff; }
+  .timerbar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin-bottom: 20px; }
+  .timerfill { height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg, #8fb7ff, var(--gold)); }
+  .timerfill.low { background: linear-gradient(90deg, #ff6b6b, #ff9d5c); }
+  .question { text-align: center; font-size: 21px; font-weight: 800; margin-bottom: 18px; letter-spacing: 1px; }
+  .question span { color: var(--gold); }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; position: relative; }
+  @media (max-width: 520px) { .cards { grid-template-columns: 1fr; } h1 { font-size: 38px; } }
+  .vs {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 3;
+    width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 15px; color: #1a1405;
+    background: radial-gradient(circle at 32% 28%, #ffe9bb, var(--gold) 65%, #d99a2b);
+    box-shadow: 0 8px 22px rgba(0,0,0,.5), 0 0 0 5px rgba(245,200,107,.15);
+  }
+  .card {
+    position: relative; border-radius: 22px; padding: 22px 18px 20px; cursor: pointer; min-height: 218px;
+    background: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.03));
+    border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(10px);
+    box-shadow: 0 18px 40px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.18);
+    transition: transform .25s ease, box-shadow .25s ease, opacity .25s ease, border-color .25s ease;
+    animation: rise .45s cubic-bezier(.2,.9,.3,1.2) both; overflow: hidden;
+  }
+  .card:nth-child(2) { animation-delay: .08s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(26px) scale(.97); } to { opacity: 1; transform: none; } }
+  .card:active { transform: scale(.98); }
+  .card::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.14) 48%, transparent 62%);
+    transform: translateX(-120%);
+  }
+  .card.winner { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(245,200,107,.55), 0 18px 44px rgba(245,200,107,.25); }
+  .card.winner::after { animation: shine .8s ease; }
+  @keyframes shine { to { transform: translateX(120%); } }
+  .card.loser { opacity: .45; filter: saturate(.5); }
+  .card .icon { font-size: 40px; line-height: 1; }
+  .brand {
+    display: inline-block; margin-top: 14px; font-size: 11px; font-weight: 800; letter-spacing: 1.5px;
+    padding: 4px 10px; border-radius: 999px; color: #fff;
+  }
+  .card .name { font-size: 23px; font-weight: 900; line-height: 1.35; margin-top: 10px; }
+  .card .desc { font-size: 14px; color: var(--muted); line-height: 1.65; margin-top: 8px; }
+  .card .year {
+    margin-top: 14px; font-size: 27px; font-weight: 900; letter-spacing: 1px; color: var(--gold);
+    opacity: 0; transform: scale(.6); transition: all .35s cubic-bezier(.2,1.4,.4,1);
+  }
+  .card.revealed .year { opacity: 1; transform: scale(1); }
+  .card .era { font-size: 12px; color: var(--muted); margin-top: 2px; opacity: 0; transition: opacity .3s .1s; }
+  .card.revealed .era { opacity: 1; }
+  .fact {
+    margin-top: 18px; min-height: 58px; border-radius: 16px; padding: 14px 16px;
+    background: rgba(245,200,107,.09); border: 1px solid rgba(245,200,107,.3);
+    font-size: 15px; line-height: 1.7; color: #ffe9bb; opacity: 0; transform: translateY(8px);
+    transition: all .35s ease;
+  }
+  .fact.show { opacity: 1; transform: none; }
+  .fact b { color: var(--gold); }
+
+  /* result */
+  .result-score { text-align: center; margin-top: 8px; }
+  .result-score .big { font-size: 72px; font-weight: 900; color: var(--gold); line-height: 1.1;
+    text-shadow: 0 10px 40px rgba(245,200,107,.35); }
+  .title-badge {
+    display: inline-block; margin-top: 10px; font-size: 20px; font-weight: 900; letter-spacing: 3px;
+    padding: 9px 26px; border-radius: 999px; color: #1a1405;
+    background: linear-gradient(92deg, #ffe9bb, var(--gold), #e8a93d);
+    box-shadow: 0 10px 28px rgba(245,200,107,.35);
+  }
+  .result-sub { text-align: center; color: var(--muted); margin-top: 14px; font-size: 15px; line-height: 1.7; }
+  .timeline { margin: 26px 0 6px; position: relative; padding-left: 26px; }
+  .timeline::before {
+    content: ""; position: absolute; left: 8px; top: 6px; bottom: 6px; width: 2px;
+    background: linear-gradient(180deg, rgba(245,200,107,.7), rgba(143,183,255,.7));
+  }
+  .tl-item { position: relative; padding: 9px 0; animation: rise .4s ease both; }
+  .tl-item::before {
+    content: ""; position: absolute; left: -24px; top: 16px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--gold); box-shadow: 0 0 12px rgba(245,200,107,.8);
+  }
+  .tl-year { font-weight: 900; color: var(--gold); font-size: 15px; }
+  .tl-name { font-weight: 700; margin-left: 8px; }
+  .tl-desc { color: var(--muted); font-size: 13px; margin-top: 2px; line-height: 1.6; }
+  .toast {
+    position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(16px); z-index: 9;
+    background: #fff; color: #141a30; font-size: 14px; font-weight: 700; padding: 11px 20px;
+    border-radius: 999px; opacity: 0; pointer-events: none; transition: all .25s ease; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="startScreen">
+    <span class="badge">知识交互 · KNOWLEDGE WORKS</span>
+    <h1>AI 纪年挑战</h1>
+    <p class="hook">ChatGPT 和 AlphaGo，<b>哪个更早？</b><br>AI 这 76 年的大事，你能排对顺序吗？</p>
+    <div class="rules">
+      <div class="rule"><div class="num">12</div><div class="txt">道题一局<br>抽卡对决</div></div>
+      <div class="rule"><div class="num">10 秒</div><div class="txt">限时判断<br>哪个更早</div></div>
+      <div class="rule"><div class="num">76 年</div><div class="txt">从图灵测试<br>到昨晚的新模型</div></div>
+    </div>
+    <button class="btn" id="startBtn">开始挑战</button>
+    <p class="foot">前 5 题热身不限年份差 · 后 10 题两张卡相差不超过 1 年<br>答对连击加分 · 每题揭晓一句冷知识 · 玩完生成你的专属 AI 时间线</p>
+  </section>
+
+  <section id="gameScreen" class="hidden">
+    <div class="hud">
+      <span id="roundText">第 1 / 12 题</span>
+      <span class="score" id="scoreText">0 分</span>
+      <span class="combo" id="comboText"></span>
+    </div>
+    <div class="dots" id="dots"></div>
+    <div class="timerbar"><div class="timerfill" id="timerFill"></div></div>
+    <div class="question">哪个<span>更早</span>？</div>
+    <div class="cards" id="cards">
+      <div class="vs">VS</div>
+    </div>
+    <div class="fact" id="fact"></div>
+  </section>
+
+  <section id="resultScreen" class="hidden">
+    <span class="badge">挑战完成</span>
+    <div class="result-score">
+      <div class="big" id="finalScore">0</div>
+      <div><span class="title-badge" id="finalTitle">AI 观察员</span></div>
+    </div>
+    <p class="result-sub" id="finalSub"></p>
+    <div class="timeline" id="timeline"></div>
+    <button class="btn" id="againBtn">再来一局</button>
+    <button class="btn btn-ghost" id="shareBtn">生成成绩卡图片</button>
+    <p class="foot">把成绩卡发出去，看看朋友能对几题</p>
+  </section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/*PURE_START*/
+var CARDS = [
+  { name: "图灵测试提出", date: 19501001, yearLabel: "1950", brand: "学术", color: "#8a6d3b", icon: "❓", desc: "一个问题：机器能思考吗？", fact: "图灵写下这个问题时，离通用计算机普及还远得很。" },
+  { name: "达特茅斯会议", date: 19560801, yearLabel: "1956", brand: "学术", color: "#8a6d3b", icon: "🎓", desc: "一群人给新学科起了个名字", fact: "「人工智能」这个词就是在这次会上定的，AI 正式出生。" },
+  { name: "第一个聊天机器人 ELIZA", date: 19660101, yearLabel: "1966", brand: "MIT", color: "#7a4a21", icon: "💬", desc: "它假装是心理治疗师陪人聊天", fact: "很多人明知它是程序，还是忍不住跟它掏心窝子。" },
+  { name: "深蓝击败卡斯帕罗夫", date: 19970511, yearLabel: "1997", brand: "IBM", color: "#1f4e9c", icon: "♟️", desc: "机器第一次在棋盘上赢了世界冠军", fact: "卡斯帕罗夫输掉决胜局后，怀疑 IBM 背后有人类棋手帮忙。" },
+  { name: "ImageNet 发布", date: 20090601, yearLabel: "2009", brand: "学术", color: "#5b7a3a", icon: "🖼️", desc: "1400 万张标好名字的图片", fact: "没有这堆图片，就没有后来的图像识别大爆发。" },
+  { name: "Watson 赢《危险边缘》", date: 20110216, yearLabel: "2011", brand: "IBM", color: "#1f4e9c", icon: "📺", desc: "AI 上电视答题，赢了两位冠军", fact: "它靠的不是理解，是把海量文本算出最可能的答案。" },
+  { name: "Siri 登场", date: 20111004, yearLabel: "2011", brand: "Apple", color: "#444c5c", icon: "🎙️", desc: "手机里第一次住进语音助手", fact: "它让普通人第一次对着手机说话办事。" },
+  { name: "AlexNet 夺冠", date: 20120930, yearLabel: "2012", brand: "学术", color: "#5b7a3a", icon: "👁️", desc: "深度学习一战成名", fact: "它用两块游戏显卡训练，误差率甩开第二名一大截。" },
+  { name: "GAN 生成对抗网络", date: 20140601, yearLabel: "2014", brand: "学术", color: "#6a4a8a", icon: "🎭", desc: "两个网络互相较劲造假图", fact: "一个负责造假、一个负责打假，今天的 AI 生图从这儿起步。" },
+  { name: "OpenAI 成立", date: 20151211, yearLabel: "2015", brand: "OpenAI", color: "#111827", icon: "🌱", desc: "一群人说要做造福全人类的 AI", fact: "成立时是非营利组织，后来故事大家都知道了。" },
+  { name: "AlphaGo 赢李世石", date: 20160315, yearLabel: "2016", brand: "Google", color: "#2b6cb0", icon: "⚫", desc: "围棋被认为十年内攻不破", fact: "第 37 手落子时解说以为它下错了，后来才懂是妙手。" },
+  { name: "Transformer 论文", date: 20170612, yearLabel: "2017", brand: "Google", color: "#2b6cb0", icon: "📄", desc: "《Attention Is All You Need》", fact: "今天几乎所有大模型，骨架都是这篇论文给的。" },
+  { name: "GPT-1 与 BERT", date: 20181011, yearLabel: "2018", brand: "OpenAI · Google", color: "#37506e", icon: "🌅", desc: "大模型时代悄悄开场", fact: "那时没人想到，几年后它会走进每个人的手机。" },
+  { name: "GPT-3 发布", date: 20200611, yearLabel: "2020", brand: "OpenAI", color: "#111827", icon: "✍️", desc: "1750 亿参数，写诗写代码", fact: "很多人第一次意识到：模型大了，能力会自己冒出来。" },
+  { name: "AlphaFold 2", date: 20201130, yearLabel: "2020", brand: "Google", color: "#2b6cb0", icon: "🧬", desc: "困扰生物学 50 年的难题被解开", fact: "蛋白质结构预测从几年实验，变成几分钟计算。" },
+  { name: "Stable Diffusion 开源", date: 20220822, yearLabel: "2022", brand: "开源", color: "#7a3a5b", icon: "🎨", desc: "AI 画画走进普通人电脑", fact: "开源之后，全网画风一夜之间变了样。" },
+  { name: "ChatGPT 发布", date: 20221130, yearLabel: "2022", brand: "OpenAI", color: "#111827", icon: "💡", desc: "一个输入框，两个月一亿用户", fact: "它最初只是个「研究预览」，OpenAI 自己都没料到会爆。" },
+  { name: "LLaMA 开源", date: 20230224, yearLabel: "2023", brand: "Meta", color: "#1c5fd6", icon: "🦙", desc: "Meta 把大模型权重放出来", fact: "开源大模型生态，就是从这次发布开始的。" },
+  { name: "GPT-4 发布", date: 20230314, yearLabel: "2023", brand: "OpenAI", color: "#111827", icon: "👀", desc: "能看图、能考试的大模型", fact: "模拟律师考试，它考进了前 10%。" },
+  { name: "Sora 预览", date: 20240215, yearLabel: "2024", brand: "OpenAI", color: "#111827", icon: "🎬", desc: "一句话生成一分钟视频", fact: "演示视频一出，影视圈先慌了。" },
+  { name: "GPT-4o", date: 20240513, yearLabel: "2024", brand: "OpenAI", color: "#111827", icon: "🗣️", desc: "看、听、说合一的模型", fact: "它能打断、能接话，第一次像真人在语音聊天。" },
+  { name: "o1 推理模型", date: 20240912, yearLabel: "2024", brand: "OpenAI", color: "#111827", icon: "🤔", desc: "AI 学会先想再答", fact: "算力从「训练时」挪到了「回答时」。" },
+  { name: "AI 拿诺贝尔奖", date: 20241008, yearLabel: "2024", brand: "诺贝尔奖", color: "#a8842c", icon: "🏅", desc: "物理奖和化学奖都给了 AI 研究", fact: "辛顿拿到物理奖时，还在公开警告 AI 的风险。" },
+  { name: "DeepSeek-R1 开源", date: 20250120, yearLabel: "2025", brand: "DeepSeek", color: "#3a5bd9", icon: "🐋", desc: "低成本推理模型震动硅谷", fact: "英伟达市值单日蒸发约 6000 亿美元，被称「斯普特尼克时刻」。" },
+  { name: "Muse Spark 发布", date: 20260408, yearLabel: "2026", brand: "Meta", color: "#1c5fd6", icon: "✨", desc: "Meta 的个人 AI 登场", fact: "它后来长出了能替人干活的 Agent 形态。" },
+  { name: "DeepSeek V4 开源", date: 20260424, yearLabel: "2026", brand: "DeepSeek", color: "#3a5bd9", icon: "🚀", desc: "国产大模型再放大招", fact: "开源权重加百万上下文，价格打到地板。" },
+  { name: "GPT-6 Astra", date: 20260903, yearLabel: "2026", brand: "OpenAI", color: "#111827", icon: "🌌", desc: "OpenAI 新旗舰", fact: "模型开始能长时间自己干活，不用人盯着。" },
+  { name: "Gemini 4 Argon", date: 20261013, yearLabel: "2026", brand: "Google", color: "#2b6cb0", icon: "♊", desc: "Google 第四代 Gemini", fact: "百万上下文成了大厂标配。" },
+  { name: "GPT-6.3 Astra", date: 20261211, yearLabel: "2026", brand: "OpenAI", color: "#111827", icon: "🔭", desc: "年末旗舰更新", fact: "一年之内，旗舰模型迭代了好几轮。" },
+  { name: "GPT-Ada 登场", date: 20261221, yearLabel: "2026", brand: "OpenAI", color: "#111827", icon: "🧠", desc: "邀请制前沿模型，能设计芯片", fact: "它能从零设计 64 位 RISC-V CPU 核心，名字致敬 Ada Lovelace。" },
+  { name: "Claude Opus 5.6", date: 20261221, yearLabel: "2026", brand: "Anthropic", color: "#c75b2a", icon: "🎼", desc: "Anthropic 年末新模型", fact: "发布在圣诞前，免费档默认模型也换了代。" }  ,
+  { name: "感知机问世", date: 19570701, yearLabel: "1957", brand: "学术", color: "#8a6d3b", icon: "🧮", desc: "第一台能学习的机器", fact: "报纸当时吹它「将能走路、说话、自我复制」。" },
+  { name: "反向传播论文", date: 19861001, yearLabel: "1986", brand: "学术", color: "#6a4a8a", icon: "🔁", desc: "神经网络学会了纠错", fact: "辛顿等人这篇论文，是深度学习的理论地基。" },
+  { name: "LeNet 读支票", date: 19890101, yearLabel: "1989", brand: "贝尔实验室", color: "#37506e", icon: "🧾", desc: "AI 开始认手写数字", fact: "银行用它读支票很多年，是最早落地的深度学习之一。" },
+  { name: "深度学习得名", date: 20060101, yearLabel: "2006", brand: "学术", color: "#5b7a3a", icon: "🌊", desc: "辛顿给老技术起了新名字", fact: "换个名字，神经网络才从冷宫里被请回来。" },
+  { name: "word2vec", date: 20130101, yearLabel: "2013", brand: "Google", color: "#2b6cb0", icon: "🔤", desc: "词变成了可以算的向量", fact: "「国王减男人加女人约等于女王」，当年惊呆一票人。" },
+  { name: "AlphaGo 击败樊麾", date: 20151001, yearLabel: "2015", brand: "Google", color: "#2b6cb0", icon: "⚪", desc: "AI 第一次赢职业棋手", fact: "这盘棋保密了几个月，公布时全世界才反应过来。" },
+  { name: "WaveNet", date: 20160901, yearLabel: "2016", brand: "Google", color: "#2b6cb0", icon: "🎵", desc: "AI 合成语音像真人了", fact: "它一个采样点一个采样点地生成声音。" },
+  { name: "AlphaZero", date: 20171201, yearLabel: "2017", brand: "Google", color: "#2b6cb0", icon: "♞", desc: "不看人类棋谱，自己练成棋神", fact: "从零自学几小时，就超过了打败李世石的版本。" },
+  { name: "GPT-2 发布", date: 20190214, yearLabel: "2019", brand: "OpenAI", color: "#111827", icon: "📰", desc: "写假新闻太像，被推迟开源", fact: "OpenAI 当时说它「太危险」，先不放完整版。" },
+  { name: "DALL·E 初代", date: 20210105, yearLabel: "2021", brand: "OpenAI", color: "#111827", icon: "🦄", desc: "一句话画出不存在的东西", fact: "「牛油果形状的扶手椅」成了它的成名作。" },
+  { name: "GitHub Copilot", date: 20210629, yearLabel: "2021", brand: "GitHub", color: "#24292f", icon: "🧑‍💻", desc: "AI 开始陪程序员写代码", fact: "它让很多人第一次感受到 AI 干活的效率。" },
+  { name: "Midjourney 开放", date: 20220712, yearLabel: "2022", brand: "Midjourney", color: "#444c5c", icon: "🌙", desc: "AI 绘画刷屏社交网络", fact: "小团队、无融资，靠订阅做到上亿美元营收。" },
+  { name: "Claude 发布", date: 20230314, yearLabel: "2023", brand: "Anthropic", color: "#c75b2a", icon: "📚", desc: "主打安全与长文本的新选手", fact: "它和 GPT-4 同一天发布，巧得很。" },
+  { name: "Gemini 发布", date: 20231206, yearLabel: "2023", brand: "Google", color: "#2b6cb0", icon: "💎", desc: "Google 的原生多模态模型", fact: "发布演示视频后来被指出剪辑过，挨了不少骂。" },
+  { name: "Llama 3 开源", date: 20240418, yearLabel: "2024", brand: "Meta", color: "#1c5fd6", icon: "🦙", desc: "开源模型追上闭源", fact: "扎克伯格亲自下场推开源，搅动了整个行业。" },
+  { name: "GPT-5 发布", date: 20250807, yearLabel: "2025", brand: "OpenAI", color: "#111827", icon: "🧭", desc: "统一模型，自己决定想多久", fact: "发布后口碑两极，老用户怀念 GPT-4o。" }
+  ,
+  { name: "专家系统 XCON", date: 19800101, yearLabel: "1980", brand: "DEC", color: "#37506e", icon: "🏭", desc: "AI 第一次给企业省下大钱", fact: "它给电脑配订单，每年替公司省下几千万美元。" },
+  { name: "深蓝首胜一局", date: 19960210, yearLabel: "1996", brand: "IBM", color: "#1f4e9c", icon: "♟️", desc: "机器第一次赢下世界冠军一盘棋", fact: "那次系列赛卡斯帕罗夫还是赢了，次年才真正输掉。" },
+  { name: "Kinect 体感", date: 20101104, yearLabel: "2010", brand: "Microsoft", color: "#2f6f4f", icon: "🕺", desc: "AI 认出了人的骨骼动作", fact: "它背后的姿态识别，后来用在了到处。" },
+  { name: "DeepFace", date: 20140301, yearLabel: "2014", brand: "Facebook", color: "#1c5fd6", icon: "🫥", desc: "人脸识别接近人类水平", fact: "准确率 97.35%，只比人低一点点。" },
+  { name: "ResNet", date: 20151210, yearLabel: "2015", brand: "Microsoft", color: "#2f6f4f", icon: "🏗️", desc: "神经网络堆到 152 层", fact: "残差连接让深网络能训了，图像识别超过人类。" },
+  { name: "AlphaStar", date: 20190124, yearLabel: "2019", brand: "Google", color: "#2b6cb0", icon: "🎮", desc: "AI 在星际争霸赢职业选手", fact: "即时战略的复杂度，比围棋高一个维度。" },
+  { name: "Whisper 开源", date: 20220921, yearLabel: "2022", brand: "OpenAI", color: "#111827", icon: "🎧", desc: "语音转文字免费放出", fact: "它让无数视频字幕工具一夜之间变准了。" },
+  { name: "GPT-4V 看图", date: 20230925, yearLabel: "2023", brand: "OpenAI", color: "#111827", icon: "🖼️", desc: "ChatGPT 长出了眼睛", fact: "拍张冰箱照片，它能告诉你能做什么菜。" },
+  { name: "Devin 发布", date: 20240312, yearLabel: "2024", brand: "Cognition", color: "#444c5c", icon: "🤖", desc: "号称第一个 AI 软件工程师", fact: "演示很惊艳，实测口碑后来争议很大。" },
+  { name: "Manus 发布", date: 20250306, yearLabel: "2025", brand: "Manus", color: "#6a4a8a", icon: "👐", desc: "国产通用 Agent 刷屏", fact: "邀请码被炒到几万块，热度来得快去得也快。" },
+  { name: "Gemini 2.5 Pro", date: 20250325, yearLabel: "2025", brand: "Google", color: "#2b6cb0", icon: "💎", desc: "思考模型登顶排行榜", fact: "它让很多人第一次认真用起 Gemini。" },
+  { name: "GPT-5.4", date: 20260305, yearLabel: "2026", brand: "OpenAI", color: "#111827", icon: "🖥️", desc: "内置电脑操作能力", fact: "模型开始自己点鼠标、用软件干活。" },
+  { name: "Claude Fable 5", date: 20260609, yearLabel: "2026", brand: "Anthropic", color: "#c75b2a", icon: "📖", desc: "Opus 之上的新层级", fact: "定价翻倍，能力也确实拉开了一截。" },
+  { name: "Kimi K3 开源", date: 20260727, yearLabel: "2026", brand: "Moonshot", color: "#24292f", icon: "🌙", desc: "国产开源权重再进一阶", fact: "开源阵营的上限，又被往上顶了一格。" },
+  { name: "Gemini 4 Neon", date: 20261118, yearLabel: "2026", brand: "Google", color: "#2b6cb0", icon: "🌈", desc: "九天三款 Gemini 之一", fact: "2026 年末，大厂发模型像下饺子。" },
+  { name: "混元 Hy4.1 公测", date: 20261220, yearLabel: "2026", brand: "腾讯", color: "#1c5fd6", icon: "🐧", desc: "腾讯混元年末更新", fact: "国产模型年末也排着队发布。" },
+  { name: "悟道 2.0 发布", date: 20210601, yearLabel: "2021", brand: "智源研究院", color: "#b03a2e", icon: "🧠", desc: "国产超大规模预训练模型亮相", fact: "它发布时参数规模创下纪录，国产大模型开始上桌。" },
+  { name: "文心一言发布", date: 20230316, yearLabel: "2023", brand: "百度", color: "#2f54c9", icon: "✒️", desc: "百度把大模型推到台前", fact: "发布会全程录播演示，网友的期待和质疑一起拉满。" },
+  { name: "通义千问发布", date: 20230411, yearLabel: "2023", brand: "阿里", color: "#e86a17", icon: "☁️", desc: "阿里云宣布自研大模型", fact: "后来通义走开源路线，成了很多开发者的默认底座。" },
+  { name: "讯飞星火发布", date: 20230506, yearLabel: "2023", brand: "科大讯飞", color: "#1f7ac0", icon: "🔥", desc: "语音老兵下场做大模型", fact: "讯飞靠语音起家，星火把老本行和大模型接上了。" },
+  { name: "Kimi 智能助手发布", date: 20231009, yearLabel: "2023", brand: "Moonshot", color: "#24292f", icon: "🌙", desc: "主打超长上下文的国产助手", fact: "它让「一次读完整本书」成了国产模型的卖点。" },
+  { name: "智谱 GLM-4 发布", date: 20240116, yearLabel: "2024", brand: "智谱", color: "#3855d6", icon: "🔷", desc: "国产大模型对标 GPT-4", fact: "智谱是清华系团队，GLM 是国产自研架构的代表。" },
+  { name: "豆包大模型发布", date: 20240515, yearLabel: "2024", brand: "字节跳动", color: "#2f6fed", icon: "🫘", desc: "字节把大模型价格打下来", fact: "豆包靠低价和流量入口，成了国民级 AI 应用。" },
+  { name: "可灵 AI 发布", date: 20240606, yearLabel: "2024", brand: "快手", color: "#e4572e", icon: "🎥", desc: "国产视频生成模型登场", fact: "它一发布就被拿来和 Sora 比，国产视频模型不怂。" },
+  { name: "DeepSeek V3 发布", date: 20241226, yearLabel: "2024", brand: "DeepSeek", color: "#3a5bd9", icon: "🐋", desc: "开源模型性能追平闭源", fact: "训练成本被公开后，整个行业都在算这笔账。" },
+  { name: "盘古大模型发布", date: 20210401, yearLabel: "2021", brand: "华为", color: "#c7000b", icon: "⛰️", desc: "华为发布自研大模型", fact: "盘古主攻行业场景，是国产大模型的早期玩家。" }
+
+];
+
+function dateMs(card) {
+  var d = card.date;
+  return Date.UTC(Math.floor(d / 10000), Math.floor(d / 100) % 100 - 1, d % 100);
+}
+function gapDays(a, b) { return Math.abs(dateMs(a) - dateMs(b)) / 86400000; }
+
+function pickPair(cards, round, usedPairs, rand) {
+  rand = rand || Math.random;
+  var pool = [];
+  for (var i = 0; i < cards.length; i++) {
+    for (var j = i + 1; j < cards.length; j++) {
+      if (usedPairs[i + "-" + j]) continue;
+      // 不设 1 年限制；只排除相差超过 10 年的一眼题
+      if (gapDays(cards[i], cards[j]) > 3660) continue;
+      pool.push([i, j]);
+    }
+  }
+  if (!pool.length) return [cards[0], cards[1]];
+  var pick = pool[Math.floor(rand() * pool.length)];
+  usedPairs[pick[0] + "-" + pick[1]] = true;
+  // 左右顺序随机，避免早的总是出现在同一边
+  return rand() < 0.5 ? [cards[pick[0]], cards[pick[1]]] : [cards[pick[1]], cards[pick[0]]];
+}
+
+function judge(pair, pickedIdx) {
+  if (pair[0].date === pair[1].date) return { correct: true, tie: true, earlierIdx: -1 };
+  var earlierIdx = pair[0].date < pair[1].date ? 0 : 1;
+  return { correct: pickedIdx === earlierIdx, tie: false, earlierIdx: earlierIdx };
+}
+
+function titleFor(correct) {
+  if (correct >= 11) return ["图灵本人", "这都对？你是不是偷看了时间线"];
+  if (correct >= 8) return ["AI 司马迁", "AI 史你门儿清，配得上修史"];
+  if (correct >= 6) return ["AI 老辈子", "大半都对，近距离对决栽了跟头吧"];
+  if (correct >= 3) return ["AI 观察员", "知道不少，但年份总是记混"];
+  return ["AI 小白", "没事，ChatGPT 也是从猜开始的"];
+}
+/*PURE_END*/
+
+var $ = function (id) { return document.getElementById(id); };
+var state = null;
+var timerId = null;
+
+function newGame() {
+  state = { round: 0, score: 0, combo: 0, correct: 0, usedPairs: {}, seen: {}, pair: null, locked: false };
+  $("startScreen").className = "hidden";
+  $("resultScreen").className = "hidden";
+  $("gameScreen").className = "";
+  var dots = $("dots"); dots.innerHTML = "";
+  for (var i = 0; i < 12; i++) { var d = document.createElement("div"); d.className = "dot"; dots.appendChild(d); }
+  nextRound();
+}
+
+function nextRound() {
+  if (state.round >= 12) return showResult();
+  state.locked = false;
+  state.pair = pickPair(CARDS, state.round, state.usedPairs);
+  state.pair.forEach(function (c) { state.seen[c.name] = c; });
+  $("roundText").textContent = "第 " + (state.round + 1) + " / 12 题";
+  $("scoreText").textContent = state.score + " 分";
+  $("comboText").textContent = state.combo >= 2 ? "🔥 连击 ×" + state.combo : "";
+  var dots = $("dots").children;
+  for (var i = 0; i < 12; i++) dots[i].className = "dot" + (i < state.round ? " done" : i === state.round ? " now" : "");
+  var fact = $("fact"); fact.className = "fact"; fact.innerHTML = "";
+  var box = $("cards");
+  box.innerHTML = '<div class="vs">VS</div>';
+  state.pair.forEach(function (card, idx) {
+    var el = document.createElement("div");
+    el.className = "card";
+    el.innerHTML =
+      '<div class="icon">' + card.icon + '</div>' +
+      '<span class="brand" style="background:' + card.color + '">' + card.brand + '</span>' +
+      '<div class="name">' + card.name + '</div>' +
+      '<div class="desc">' + card.desc + '</div>' +
+      '<div class="year">' + fmtDate(card) + '</div>' +
+      '<div class="era">' + eraText(card) + '</div>';
+    el.onclick = function () { answer(idx); };
+    box.appendChild(el);
+  });
+  startTimer();
+}
+
+function fmtDate(card) {
+  var y = Math.floor(card.date / 10000);
+  var m = Math.floor(card.date / 100) % 100;
+  var d = card.date % 100;
+  return y + " 年 " + m + " 月" + (d > 1 ? " " + d + " 日" : "");
+}
+function eraText(card) {
+  var y = Math.floor(card.date / 10000);
+  if (y < 1970) return "AI 的远古时代";
+  if (y < 2000) return "AI 的寒冬与棋盘";
+  if (y < 2015) return "深度学习前夜";
+  if (y < 2022) return "大模型黎明";
+  if (y < 2026) return "生成式 AI 爆发";
+  return "Agent 上岗的 2026";
+}
+
+function startTimer() {
+  clearInterval(timerId);
+  var fill = $("timerFill");
+  var start = Date.now(), limit = 10000;
+  fill.className = "timerfill"; fill.style.width = "100%";
+  timerId = setInterval(function () {
+    var left = limit - (Date.now() - start);
+    if (left <= 0) { clearInterval(timerId); fill.style.width = "0%"; answer(-1); return; }
+    fill.style.width = (left / limit * 100) + "%";
+    if (left < 3000) fill.className = "timerfill low";
+  }, 50);
+}
+
+function answer(pickedIdx) {
+  if (state.locked) return;
+  state.locked = true;
+  clearInterval(timerId);
+  var pair = state.pair;
+  var res = pickedIdx === -1 ? { correct: false, tie: false, earlierIdx: pair[0].date <= pair[1].date ? 0 : 1 } : judge(pair, pickedIdx);
+  var cards = $("cards").querySelectorAll(".card");
+  cards.forEach(function (el, i) {
+    el.className += " revealed";
+    if (res.tie || i === res.earlierIdx) el.className += " winner"; else el.className += " loser";
+  });
+  if (res.correct) {
+    state.combo += 1; state.correct += 1;
+    state.score += 100 + (state.combo - 1) * 20;
+  } else state.combo = 0;
+  $("scoreText").textContent = state.score + " 分";
+  $("comboText").textContent = state.combo >= 2 ? "🔥 连击 ×" + state.combo : "";
+  var earlier = res.tie ? null : pair[res.earlierIdx];
+  var fact = $("fact");
+  fact.innerHTML = res.tie
+    ? "<b>同日彩蛋！</b>两家同一天晚上发新模型，这题没有输家。" + pair[0].fact
+    : (pickedIdx === -1 ? "<b>超时了。</b>" : res.correct ? "<b>答对了！</b>" : "<b>答错了。</b>") +
+      "更早的是「" + earlier.name + "」（" + fmtDate(earlier) + "）。" + earlier.fact;
+  fact.className = "fact show";
+  state.round += 1;
+  setTimeout(nextRound, 2100);
+}
+
+function showResult() {
+  $("gameScreen").className = "hidden";
+  $("resultScreen").className = "";
+  var t = titleFor(state.correct);
+  $("finalScore").textContent = state.score;
+  $("finalTitle").textContent = t[0];
+  $("finalSub").innerHTML = "12 题答对 <b style='color:#f5c86b'>" + state.correct + " 题</b> · " + t[1] +
+    "<br>下面是你这局走过的 AI 时间线：";
+  var items = Object.keys(state.seen).map(function (k) { return state.seen[k]; })
+    .sort(function (a, b) { return a.date - b.date; });
+  var tl = $("timeline"); tl.innerHTML = "";
+  items.forEach(function (c, i) {
+    var div = document.createElement("div");
+    div.className = "tl-item"; div.style.animationDelay = (i * 0.07) + "s";
+    div.innerHTML = '<span class="tl-year">' + fmtDate(c) + '</span><span class="tl-name">' + c.icon + " " + c.name +
+      '</span><div class="tl-desc">' + c.fact + "</div>";
+    tl.appendChild(div);
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function shareImage() {
+  var t = titleFor(state.correct);
+  var cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1350;
+  var x = cv.getContext("2d");
+  var g = x.createLinearGradient(0, 0, 1080, 1350);
+  g.addColorStop(0, "#0b1130"); g.addColorStop(1, "#070a18");
+  x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
+  x.textAlign = "center";
+  x.fillStyle = "#f5c86b"; x.font = "700 40px sans-serif";
+  x.fillText("知 识 交 互 · AI 纪 年 挑 战", 540, 150);
+  x.fillStyle = "#ffffff"; x.font = "900 92px sans-serif";
+  x.fillText("哪个更早？", 540, 300);
+  x.fillStyle = "#f5c86b"; x.font = "900 240px sans-serif";
+  x.fillText(String(state.score), 540, 620);
+  x.fillStyle = "#eef2ff"; x.font = "700 52px sans-serif";
+  x.fillText("12 题答对 " + state.correct + " 题", 540, 730);
+  x.font = "900 76px sans-serif"; x.fillStyle = "#f5c86b";
+  x.fillText("「" + t[0] + "」", 540, 880);
+  x.fillStyle = "#9aa7c7"; x.font = "400 40px sans-serif";
+  x.fillText(t[1], 540, 970);
+  x.fillText("1950 图灵测试 → 2026 昨晚的新模型", 540, 1120);
+  x.fillText("你能对几题？", 540, 1200);
+  cv.toBlob(function (blob) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "AI纪年挑战-" + state.score + "分.png";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    toast("成绩卡已生成，去晒分数吧");
+  }, "image/png");
+}
+
+function toast(text) {
+  var t = $("toast"); t.textContent = text; t.className = "toast show";
+  setTimeout(function () { t.className = "toast"; }, 2400);
+}
+
+$("startBtn").onclick = newGame;
+$("againBtn").onclick = newGame;
+$("shareBtn").onclick = shareImage;
+</script>
+</body>
+</html>
